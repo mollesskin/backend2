@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weather & News App</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>🌤️ Weather & 📰 News App</h1>
+    
+    <div class="search-box">
+      <input 
+        type="text" 
+        id="city" 
+        placeholder="Enter city name..." 
+        value="Astana"
+      >
+      <button onclick="getWeather()">Get Weather & News</button>
+    </div>
+    
+    <div id="result">
+      
+    </div>
+
+    <div class="instructions">
+      <p>Enter any city to get weather and local news</p>
+    </div>
+  </div>
+
+  <script>
+  async function getWeather() {
+    const city = document.getElementById("city").value.trim();
+    if (!city) {
+      showError("Please enter a city name");
+      return;
+    }
+    
+    const resultDiv = document.getElementById("result");
+    resultDiv.innerHTML = '<div class="loading">Loading weather and news...</div>';
+    
+    try {
+      const response = await fetch(`/api/weather?city=${encodeURIComponent(city)}`);
+      
+      if (!response.ok) {
+        throw new Error(`Server error: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      
+      if (data.error) {
+        throw new Error(data.error);
+      }
+      
+      
+      const formatDate = (dateString) => {
+        const date = new Date(dateString);
+        return date.toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric'
+        });
+      };
+      
+      
+      let html = `
+        <div class="weather-card">
+          <div class="weather-header">
+            <h2>${data.weather.city_name}, ${data.weather.country}</h2>
+            <div class="current-weather">
+              <div class="temp">${Math.round(data.weather.temperature)}°C</div>
+              <div class="desc">${data.weather.description}</div>
+            </div>
+          </div>
+          
+          <div class="weather-details">
+            <h3>Weather Details</h3>
+            <div class="details-grid">
+              <div class="detail">
+                <span class="label">Feels like:</span>
+                <span class="value">${Math.round(data.weather.feels_like)}°C</span>
+              </div>
+              <div class="detail">
+                <span class="label">Wind:</span>
+                <span class="value">${data.weather.wind_speed} m/s</span>
+              </div>
+              <div class="detail">
+                <span class="label">Rain (3h):</span>
+                <span class="value">${data.weather.rain_3h} mm</span>
+              </div>
+              <div class="detail">
+                <span class="label">Humidity:</span>
+                <span class="value">${data.weather.humidity}%</span>
+              </div>
+              <div class="detail">
+                <span class="label">Sunrise:</span>
+                <span class="value">${data.weather.sunrise_formatted}</span>
+              </div>
+              <div class="detail">
+                <span class="label">Sunset:</span>
+                <span class="value">${data.weather.sunset_formatted}</span>
+              </div>
+              <div class="detail">
+                <span class="label">Coordinates:</span>
+                <span class="value">
+                  ${data.weather.coordinates.lat.toFixed(2)}, ${data.weather.coordinates.lon.toFixed(2)}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      
+      if (data.news && data.news.length > 0) {
+        html += `
+          <div class="news-card">
+            <h3>📰 Latest News about ${data.weather.city_name}</h3>
+            <div class="news-grid">
+        `;
+        
+        data.news.forEach((article, index) => {
+          html += `
+            <div class="news-item">
+              <div class="news-source">${article.source}</div>
+              <h4 class="news-title">${article.title}</h4>
+              <p class="news-desc">${article.description}</p>
+              <div class="news-footer">
+                <span class="news-date">${formatDate(article.publishedAt)}</span>
+                ${article.url !== '#' ? 
+                  `<a href="${article.url}" target="_blank" class="news-link">Read more →</a>` : 
+                  ''}
+              </div>
+            </div>
+          `;
+        });
+        
+        html += `
+            </div>
+            <div class="api-info">
+              <small>News provided by: ${data.api_info.news_source}</small>
+            </div>
+          </div>
+        `;
+      } else {
+        html += `
+          <div class="news-card">
+            <h3>📰 News</h3>
+            <p class="no-news">No news available for ${city}. Try a larger city.</p>
+          </div>
+        `;
+      }
+      
+      resultDiv.innerHTML = html;
+      
+    } catch (error) {
+      console.error("Error:", error);
+      showError(`Could not get data for "${city}". Try another city.`);
+    }
+  }
+  
+  function showError(message) {
+    document.getElementById("result").innerHTML = `
+      <div class="error">❌ ${message}</div>
+    `;
+  }
+  
+  
+  window.onload = function() {
+    getWeather();
+  };
+  
+ 
+  document.getElementById("city").addEventListener("keypress", function(e) {
+    if (e.key === "Enter") {
+      getWeather();
+    }
+  });
+  </script>
+</body>
+</html>
